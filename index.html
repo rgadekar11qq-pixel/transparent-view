@@ -1,12 +1,2112 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Transparent View - Understand Any Codebase Visually</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Systems Map — Workspace Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --surface-subtle: #fafaf8;
+      --border: #e2e2dd;
+      --border-strong: #c9c9c2;
+      --text: #161614;
+      --text-secondary: #585852;
+      --text-muted: #84847d;
+
+      /* Semantic types */
+      --ai-bg: #fef6e7;
+      --ai-border: #e5b869;
+      --ai-text: #92400e;
+      --ai-dot: #d97706;
+
+      --code-bg: #f3f5f7;
+      --code-border: #cbd5e1;
+      --code-text: #334155;
+      --code-dot: #64748b;
+
+      --hybrid-bg: #eef7f5;
+      --hybrid-border: #8dc4ba;
+      --hybrid-text: #115e59;
+      --hybrid-dot: #0d9488;
+
+      --store-bg: #f4f4f1;
+      --store-border: #d1d1ca;
+      --store-text: #44443f;
+      --store-dot: #787870;
+
+      /* Status */
+      --live-text: #166534;
+      --live-bg: #edf7f0;
+      --live-border: #b8dfc3;
+      --local-text: #475569;
+      --local-bg: #f1f5f9;
+      --local-border: #cbd5e1;
+      --warn-text: #9a3412;
+      --warn-bg: #fff4ed;
+      --warn-border: #f3c8ae;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--text);
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--text);
+      color: #fff;
+    }
+
+    .brand-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-search {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input:focus {
+      border-color: var(--text);
+      background: var(--surface);
+    }
+
+    .sidebar-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 20px;
+    }
+
+    .group-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 12px 8px 6px;
+    }
+
+    .sys-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 2px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .sys-item:hover {
+      background: var(--surface-subtle);
+    }
+
+    .sys-item.active {
+      background: var(--bg);
+      border-color: var(--border-strong);
+    }
+
+    .sys-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sys-name {
+      font-weight: 500;
+      font-size: 12.5px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.live { background: #16a34a; }
+    .status-dot.local { background: #94a3b8; }
+
+    .sys-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      background: var(--surface-subtle);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mini-stat-num {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Main Workspace */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px 0;
+      flex-shrink: 0;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .title-block h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-summary {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 780px;
+    }
+
+    .title-path {
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .pill-live { background: var(--live-bg); color: var(--live-text); border-color: var(--live-border); }
+    .pill-local { background: var(--local-bg); color: var(--local-text); border-color: var(--local-border); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+
+    .kpi-strip {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .kpi {
+      text-align: right;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 20px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 2px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.12s, border-color 0.12s;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .filter-chip:hover { background: var(--bg); }
+    .filter-chip.active {
+      background: var(--bg);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* Content Split */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .workspace.no-drawer {
+      grid-template-columns: 1fr;
+    }
+
+    .view-pane {
+      overflow: auto;
+      position: relative;
+    }
+
+    /* Blueprint Canvas */
+    .canvas-wrap {
+      min-height: 100%;
+      padding: 20px 22px;
+      background-color: var(--bg);
+      background-image: radial-gradient(#d5d5ce 1px, transparent 1px);
+      background-size: 18px 18px;
+      overflow: auto;
+    }
+
+    .graph-stage {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 32px;
+      width: 100%;
+      min-width: 780px;
+      padding-bottom: 36px;
+    }
+
+    .edge-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 1;
+    }
+
+    .col-lane {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1 1 0;
+      min-width: 170px;
+    }
+
+    .col-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+    }
+
+    .node-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, opacity 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+
+    .node-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .node-card.selected {
+      border-color: var(--text);
+      box-shadow: 0 0 0 1px var(--text);
+    }
+
+    .node-card.unwired {
+      border-style: dashed;
+      background: var(--surface-subtle);
+    }
+
+    .node-card.dimmed {
+      opacity: 0.28;
+    }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .type-ai { background: var(--ai-bg); color: var(--ai-text); border-color: var(--ai-border); }
+    .type-code { background: var(--code-bg); color: var(--code-text); border-color: var(--code-border); }
+    .type-hybrid { background: var(--hybrid-bg); color: var(--hybrid-text); border-color: var(--hybrid-border); }
+    .type-store { background: var(--store-bg); color: var(--store-text); border-color: var(--store-border); }
+
+    .node-state {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .node-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+
+    .node-file {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .node-desc {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Drawer */
+    .drawer {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .drawer-header {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 6px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover { background: var(--bg); color: var(--text); }
+
+    .drawer-section {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .drawer-text {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .mono-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 9px;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .access-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 7px;
+      color: var(--text);
+    }
+
+    .conn-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 6px 9px;
+      margin-bottom: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .conn-btn:hover { border-color: var(--text); background: var(--bg); }
+    .conn-dir { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+
+    .warn-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* Table View */
+    .table-wrap {
+      padding: 20px 22px;
+      background: var(--bg);
+      min-height: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .data-table th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 12px;
+      color: var(--text-secondary);
+      word-wrap: break-word;
+    }
+
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tbody tr { cursor: pointer; }
+    .data-table tbody tr:hover { background: var(--surface-subtle); }
+
+    .td-name { font-weight: 600; color: var(--text); }
+    .td-file { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Gaps / Audit View */
+    .audit-wrap {
+      padding: 24px;
+      background: var(--bg);
+      min-height: 100%;
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      max-width: 1060px;
+    }
+
+    .audit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .audit-card h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .audit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .audit-list li {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    .audit-list li::before {
+      content: '–';
+      position: absolute;
+      left: 0;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 220px 1fr; }
+      .workspace { grid-template-columns: 1fr; }
+      .drawer {
+        position: fixed;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 320px;
+        z-index: 40;
+        box-shadow: -4px 0 20px rgba(0, 0, 0, 0.08);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark">AM</div>
+          <span>Agent Systems Map</span>
+        </div>
+        <div class="brand-sub">D:\AI-Workspace\projects</div>
+      </div>
+
+      <div class="sidebar-search">
+        <input id="searchInput" class="search-input" type="text" placeholder="Filter systems or agents…" />
+      </div>
+
+      <div id="sidebarList" class="sidebar-list"></div>
+
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="title-block">
+            <h1 id="sysTitle"></h1>
+            <div class="title-summary" id="sysSummary"></div>
+            <div class="title-path" id="sysPath"></div>
+          </div>
+          <div class="kpi-strip" id="kpiStrip"></div>
+        </div>
+
+        <div class="tabs-bar">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="map">Workflow Map</button>
+            <button class="tab-btn" data-tab="table">Access Table</button>
+            <button class="tab-btn" data-tab="audit">Audit & Gaps</button>
+          </div>
+          <div class="legend" id="typeFilters">
+            <button class="filter-chip active" data-filter="all">All</button>
+            <button class="filter-chip" data-filter="ai"><span class="dot" style="background:var(--ai-dot)"></span>AI Call</button>
+            <button class="filter-chip" data-filter="hybrid"><span class="dot" style="background:var(--hybrid-dot)"></span>Hybrid</button>
+            <button class="filter-chip" data-filter="code"><span class="dot" style="background:var(--code-dot)"></span>Pure Code</button>
+            <button class="filter-chip" data-filter="store"><span class="dot" style="background:var(--store-dot)"></span>Storage</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="workspace no-drawer" id="workspace">
+        <div class="view-pane" id="viewPane"></div>
+        <aside class="drawer" id="drawer" style="display:none"></aside>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SYSTEMS = [
+      {
+        id: 'trading-agent',
+        group: 'Live Cloud',
+        name: 'NSE Swing & Intraday Paper',
+        status: 'live',
+        statusLabel: 'Cloud Live · 4× Mon–Fri IST',
+        path: 'D:\\AI-Workspace\\projects\\trading-agent',
+        repo: 'rgadekar11qq-pixel/trading-agent (private)',
+        summary: 'Automated weekday paper-trading pipeline on GitHub Actions. Mostly regular Python scripts — only 2 steps actually call an AI model (swing trade prediction and post-trade lesson reflection).',
+        kpis: [
+          { val: '1W / 1L', lbl: 'Swing Record' },
+          { val: '+5.87%', lbl: 'Swing PnL' },
+          { val: '10', lbl: 'NSE Stocks' }
+        ],
+        columns: ['Trigger & Intraday', 'Decision & AI Router', 'Memory & Verification', 'Storage & Alerts'],
+        nodes: [
+          {
+            id: 'ta-cron',
+            col: 0,
+            type: 'code',
+            title: 'GitHub Actions Scheduler',
+            file: '.github/workflows/daily_paper_trade.yml',
+            desc: 'Wakes up a free Ubuntu cloud runner at 9:20, 11:30, 1:30, and 3:45 PM IST (Mon–Fri).',
+            role: 'Orchestrates the entire pipeline on GitHub’s servers even when your laptop is shut off. Also supports manual runs (workflow_dispatch).',
+            runsOn: 'GitHub Actions (ubuntu-latest)',
+            access: ['GitHub contents: write', 'secrets.TELEGRAM_BOT_TOKEN', 'secrets.TELEGRAM_CHAT_ID', 'secrets.GEMINI_API_KEY (unset)', 'secrets.GROQ_API_KEY (unset)'],
+            outputs: ['Runs intraday_engine.py, autonomous_loop.py, commits data/, sends Telegram report'],
+            risk: 'Free GitHub Actions crons can fire 15–60+ minutes late during peak UTC hours.'
+          },
+          {
+            id: 'ta-intra',
+            col: 0,
+            type: 'code',
+            title: 'Intraday 15m Engine',
+            file: 'strategies/intraday_engine.py',
+            desc: 'Pure math scanner on 15-minute candles using EMA(9/21), RSI(14), and VWAP.',
+            role: 'Scans the 10-stock watchlist for same-day setups (0.8% target, 0.5% stop-loss). Auto-squares off any open trades after 3:20 PM IST.',
+            runsOn: 'GitHub Actions + Local',
+            access: ['Public Yahoo Finance (yfinance)', 'data/intraday_ledger.json', 'data/intraday_stats.json'],
+            outputs: ['Opens/closes intraday paper trades and updates win/loss stats'],
+            risk: 'Yahoo Finance 15m data is delayed/occasionally missing candles during market hours.'
+          },
+          {
+            id: 'ta-loop',
+            col: 1,
+            type: 'hybrid',
+            title: 'Autonomous Swing Loop',
+            file: 'strategies/autonomous_loop.py',
+            desc: 'Evaluates open swing trades, asks AI for 1–2 lessons on closed trades, then triggers 10 new predictions.',
+            role: 'Step 1: Checks open trades against live NSE prices and marks WIN/LOSS. Step 2: Sends closed trades to the LLM to extract 1–2 short rules. Step 3: Calls nse_predictor.py on all 10 stocks.',
+            runsOn: 'GitHub Actions + Local',
+            access: ['Public Yahoo Finance (yfinance)', 'data/paper_trading_ledger.json', 'data/strategy_memory.json', 'strategies/llm_client.py'],
+            outputs: ['Closed trade PnL, new AI lessons (capped at last 10), 10 fresh calls'],
+            risk: 'If no trades close on a given run, no reflection AI call is made — lessons only update on closed trades.'
+          },
+          {
+            id: 'ta-pred',
+            col: 1,
+            type: 'hybrid',
+            title: 'NSE Swing Predictor',
+            file: 'strategies/nse_predictor.py',
+            desc: 'Calculates 60-day daily RSI/SMA/volume, injects last 5 lessons, and requests BUY/SELL/HOLD JSON.',
+            role: 'Fetches 60d daily OHLCV, computes RSI(14), SMA(20), SMA(50), volume ratio, and 5-day range. Asks AI for a 1–3 session call. Uses deterministic RSI/SMA quant fallback if all LLMs fail.',
+            runsOn: 'GitHub Actions + Local',
+            access: ['Public Yahoo Finance (yfinance)', 'Reads data/strategy_memory.json', 'Calls llm_client.py'],
+            outputs: ['Appends prediction JSON + model metadata to paper_trading_ledger.json'],
+            risk: 'Unwired: risk_gate.py is NOT called here yet, so stop/target sizing comes purely from AI or fallback rules.'
+          },
+          {
+            id: 'ta-llm',
+            col: 1,
+            type: 'ai',
+            title: 'LLM Fallback Router',
+            file: 'strategies/llm_client.py',
+            desc: 'Tries Gemini → Groq → Local FreeLLMAPI → Keyless OVH (Qwen3.6/3.8, Llama-3.3).',
+            role: 'Routes prompts across providers in strict priority order. Automatically skips localhost:3001 inside GitHub Actions and uses keyless OVH with a 32s retry on HTTP 429 rate limits.',
+            runsOn: 'Cloud APIs + Local port 3001',
+            access: ['GEMINI_API_KEY (unset)', 'GROQ_API_KEY (unset)', 'http://localhost:3001 (local only)', 'oai.endpoints.kepler.ai.cloud.ovh.net'],
+            outputs: ['Returns (response_text, {platform, model})'],
+            risk: 'Keyless OVH has public rate limits; if all 3 models 429/timeout, predictor silently falls back to RSI/SMA quant rules.'
+          },
+          {
+            id: 'ta-mem',
+            col: 2,
+            type: 'store',
+            title: 'Strategy Memory',
+            file: 'data/strategy_memory.json',
+            desc: 'Stores running swing W/L stats and the last 10 AI-generated trading lessons.',
+            role: 'The feedback loop memory. Currently holds 1W / 1L (+5.87% PnL) and 1 stored lesson (skip longs with RSI > 85 & low volume).',
+            runsOn: 'Git repo JSON file',
+            access: ['Read by nse_predictor.py & send_telegram_report.py', 'Written by autonomous_loop.py'],
+            outputs: ['Last 5 lessons injected into every new swing prompt'],
+            risk: 'Small sample size (2 closed trades). Overfitting to 1–2 trades can distort future calls.'
+          },
+          {
+            id: 'ta-verify',
+            col: 2,
+            type: 'code',
+            title: 'Strict Verification Gate',
+            file: 'daily_paper_trade.yml#L42-L44',
+            desc: 'Fails the GitHub Actions run if the last 10 predictions contain connection errors.',
+            role: 'Prevents the silent fake-HOLD bug seen earlier (Dec 18–22) by asserting zero "Error querying" or "unreachable" strings inside recent rationales.',
+            runsOn: 'GitHub Actions',
+            access: ['Reads data/paper_trading_ledger.json'],
+            outputs: ['Pass / Fail exit code before git commit & Telegram'],
+            risk: 'Only checks connection error strings; does not validate whether the AI JSON targets/stops make financial sense.'
+          },
+          {
+            id: 'ta-ledgers',
+            col: 3,
+            type: 'store',
+            title: 'Ledgers (Committed)',
+            file: 'data/*_ledger.json',
+            desc: 'Full history of swing predictions and 15m intraday paper trades.',
+            role: 'Committed straight back to the private GitHub repo after every successful run so history persists without a database.',
+            runsOn: 'GitHub private repo (master)',
+            access: ['data/paper_trading_ledger.json', 'data/intraday_ledger.json', 'data/intraday_stats.json'],
+            outputs: ['Audit trail & Telegram report source'],
+            risk: 'Running ad-hoc local test calls (like SHK/YESBANK) writes uncommitted changes that can conflict on git pull.'
+          },
+          {
+            id: 'ta-tg',
+            col: 3,
+            type: 'code',
+            title: 'Telegram Reporter',
+            file: 'strategies/send_telegram_report.py',
+            desc: 'Formats Swing + Intraday scoreboard, calls, and latest lesson, then posts to @pandu321bot.',
+            role: 'Sends a clean Markdown summary directly to your Telegram chat after every cloud run completes.',
+            runsOn: 'GitHub Actions',
+            access: ['Reads data/*.json', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'],
+            outputs: ['HTTP POST to api.telegram.org'],
+            risk: 'Markdown formatting errors in an AI lesson (unmatched _ or *) can cause Telegram API HTTP 400.'
+          },
+          {
+            id: 'ta-risk',
+            col: 2,
+            type: 'code',
+            stateLabel: 'UNWIRED',
+            unwired: true,
+            title: 'Risk Gate (Not Wired)',
+            file: 'risk/risk_gate.py',
+            desc: 'Deterministic 2% max risk/trade, ATR stop-loss bounds, and -4% daily circuit breaker.',
+            role: 'Built as a hard safety filter to cap losses, but currently standalone and NOT imported by nse_predictor.py or intraday_engine.py.',
+            runsOn: 'Standalone Python',
+            access: ['None (pure math functions)'],
+            outputs: ['Not connected to live loop yet'],
+            risk: 'Zero live protection until imported into the predictor/intraday engines.'
+          }
+        ],
+        edges: [
+          ['ta-cron', 'ta-intra'],
+          ['ta-intra', 'ta-loop'],
+          ['ta-loop', 'ta-pred'],
+          ['ta-loop', 'ta-mem'],
+          ['ta-mem', 'ta-pred'],
+          ['ta-pred', 'ta-llm'],
+          ['ta-pred', 'ta-ledgers'],
+          ['ta-intra', 'ta-ledgers'],
+          ['ta-ledgers', 'ta-verify'],
+          ['ta-verify', 'ta-tg'],
+          ['ta-mem', 'ta-tg']
+        ],
+        audit: {
+          live: [
+            'GitHub Actions runs 4× every weekday (Mon–Fri) without needing your laptop on.',
+            'Keyless OVH AI Endpoints work right now with zero paid API keys configured.',
+            'Telegram reporting to @pandu321bot is verified (HTTP 200).'
+          ],
+          unwired: [
+            'risk/risk_gate.py is built but NOT imported into nse_predictor.py or intraday_engine.py.',
+            'backtester/run_backtest.py (2-year historical tester) is manual only.',
+            'strategies/test_kronos_nse.py (Kronos-mini 4.1M param test) is local only and not part of the cloud loop.'
+          ],
+          caveats: [
+            'Paper trading only — zero broker API, zero bank access, zero real-money execution.',
+            'GEMINI_API_KEY and GROQ_API_KEY are referenced in daily_paper_trade.yml but NOT set in GitHub Secrets.',
+            'Local ad-hoc predictions (SHK, YESBANK, IDFCFIRSTB) modified local paper_trading_ledger.json without pushing.'
+          ]
+        }
+      },
+
+      {
+        id: 'poly-edge-mcp',
+        group: 'Trading & Forecasting',
+        name: 'Polymarket EV Forecasting',
+        status: 'local',
+        statusLabel: 'Local Only · 28/28 Tests Passing',
+        path: 'D:\\AI-Workspace\\projects\\poly-edge-mcp',
+        repo: 'Local workspace only (not on GitHub)',
+        summary: '4-agent superforecasting panel that compares AI probability estimates against live Polymarket odds, calculates Expected Value & Kelly bet sizing, and exposes an MCP server + dashboard.',
+        kpis: [
+          { val: '4', lbl: 'AI Agents' },
+          { val: '28/28', lbl: 'Pytest Pass' },
+          { val: '$9,576', lbl: 'Paper Bank' }
+        ],
+        columns: ['Market Data', '4-Agent Forecast Panel', 'Math & Persistence', 'Interfaces'],
+        nodes: [
+          {
+            id: 'pe-client',
+            col: 0,
+            type: 'code',
+            title: 'Polymarket Client',
+            file: 'core/polymarket_client.py',
+            desc: 'Fetches live market questions, YES/NO odds, volume, liquidity, and resolution rules.',
+            role: 'Normalizes raw Polymarket events into typed MarketSnapshot objects for the forecasting panel.',
+            runsOn: 'Local Python',
+            access: ['Public Polymarket API'],
+            outputs: ['MarketSnapshot objects'],
+            risk: 'If market resolution wording is vague, downstream AI agents can misinterpret edge.'
+          },
+          {
+            id: 'pe-base',
+            col: 1,
+            type: 'ai',
+            title: 'Agent 1: Base-Rate Analyst',
+            file: 'agents/forecast_panel.py',
+            desc: 'Outside-view specialist focused strictly on historical base rates and time decay.',
+            role: 'Outputs estimated_prob, confidence, key_drivers, and invalidation_triggers in strict JSON.',
+            runsOn: 'Local via ResilientLLMClient',
+            access: ['agents/llm_client.py', 'MarketSnapshot'],
+            outputs: ['PillarAnalysis (base_rate)'],
+            risk: 'Weak LLM reasoning on geopolitical events (e.g., Iran invasion) can produce overconfident base rates.'
+          },
+          {
+            id: 'pe-ev',
+            col: 1,
+            type: 'ai',
+            title: 'Agent 2: Evidence Analyst',
+            file: 'agents/forecast_panel.py',
+            desc: 'Inside-view analyst reading resolution wording, source, liquidity, and spread.',
+            role: 'Evaluates observable current facts against the exact contract rules.',
+            runsOn: 'Local via ResilientLLMClient',
+            access: ['agents/llm_client.py', 'MarketSnapshot'],
+            outputs: ['PillarAnalysis (evidence)'],
+            risk: 'Does NOT browse live breaking news by itself — only sees the market description text.'
+          },
+          {
+            id: 'pe-red',
+            col: 1,
+            type: 'ai',
+            title: 'Agent 3: Contrarian Red-Teamer',
+            file: 'agents/forecast_panel.py',
+            desc: 'Steels the opposite thesis, spots ambiguity traps, and argues for market efficiency.',
+            role: 'Acts as an internal skeptic to catch consensus bias before the final probability call.',
+            runsOn: 'Local via ResilientLLMClient',
+            access: ['agents/llm_client.py', 'MarketSnapshot'],
+            outputs: ['PillarAnalysis (contrarian)'],
+            risk: 'Can anchor on the market price instead of genuinely challenging bad premises.'
+          },
+          {
+            id: 'pe-sup',
+            col: 1,
+            type: 'ai',
+            title: 'Agent 4: Superforecaster',
+            file: 'agents/forecast_panel.py',
+            desc: 'Synthesizes Pillars 1–3 with calibrated shrinkage into a final probability verdict.',
+            role: 'Combines base-rate, evidence, and red-team views into a single ForecastVerdict.',
+            runsOn: 'Local via ResilientLLMClient',
+            access: ['Pillars 1–3 outputs', 'agents/llm_client.py'],
+            outputs: ['Final calibrated probability & rationale'],
+            risk: 'No web search grounding means Garbage In → Garbage Out on breaking world events.'
+          },
+          {
+            id: 'pe-kelly',
+            col: 2,
+            type: 'code',
+            title: 'EV & Kelly Sizing Engine',
+            file: 'core/sizing_and_scoring.py',
+            desc: 'Pure math engine computing Expected Value, fractional Kelly stake size, and Brier scores.',
+            role: 'Compares AI probability vs market price to decide stake size without risking the bankroll.',
+            runsOn: 'Local Python',
+            access: ['ForecastVerdict', 'MarketSnapshot'],
+            outputs: ['SizingDecision & PaperBet'],
+            risk: 'Kelly sizing amplifies miscalibration — if the AI probability is off by 15%, it bets big on a bad edge.'
+          },
+          {
+            id: 'pe-db',
+            col: 2,
+            type: 'store',
+            title: 'Calibration SQLite DB',
+            file: 'data/poly_edge.db',
+            desc: 'Local SQLite database storing markets, 20 forecasts, 2 open paper bets ($423.32), and bankroll.',
+            role: 'Managed via core/calibration_db.py to track long-term forecast accuracy (Brier score).',
+            runsOn: 'Local SQLite',
+            access: ['core/calibration_db.py'],
+            outputs: ['Audit trail & calibration history'],
+            risk: '0 resolved bets so far — no verified edge yet.'
+          },
+          {
+            id: 'pe-mcp',
+            col: 3,
+            type: 'code',
+            title: 'MCP Server + Payment Gate',
+            file: 'server/mcp_server.py',
+            desc: 'Exposes forecasting tools via MCP alongside server/payment_gate.py and dashboard.py.',
+            role: 'Lets external agents query forecasts programmatically or view them in a local web UI.',
+            runsOn: 'Local Python server',
+            access: ['core/calibration_db.py', 'core/polymarket_client.py'],
+            outputs: ['MCP tool responses & local HTTP UI'],
+            risk: 'Not deployed to the cloud; stops whenever your laptop sleeps or closes.'
+          }
+        ],
+        edges: [
+          ['pe-client', 'pe-base'],
+          ['pe-client', 'pe-ev'],
+          ['pe-client', 'pe-red'],
+          ['pe-base', 'pe-sup'],
+          ['pe-ev', 'pe-sup'],
+          ['pe-red', 'pe-sup'],
+          ['pe-sup', 'pe-kelly'],
+          ['pe-kelly', 'pe-db'],
+          ['pe-db', 'pe-mcp']
+        ],
+        audit: {
+          live: [
+            'All 28 unit tests pass locally (test_dashboard_api, test_forecast_panel, test_mcp_and_payment_gate, etc.).',
+            'SQLite database active with 8 markets, 20 forecasts, 2 open paper bets ($423.32).'
+          ],
+          unwired: [
+            'Not deployed to GitHub Actions or any cloud server — local only.',
+            'Previous local daily cron (10:00 AM IST) stopped on server restart.'
+          ],
+          caveats: [
+            'Biggest flaw identified: Agents lack live web search/news grounding, causing weak geopolitical predictions (like the US/Iran call).',
+            'Paper betting only — zero real money or Polymarket wallet keys attached.'
+          ]
+        }
+      },
+
+      {
+        id: 'nse-quant-system',
+        group: 'Trading & Forecasting',
+        name: 'NSE Quant System (Institutional)',
+        status: 'local',
+        statusLabel: 'Local Only · Architecture Built',
+        path: 'D:\\AI-Workspace\\projects\\nse-quant-system',
+        repo: 'Local workspace only',
+        summary: 'Heavier, institutional-style NSE quant lab with 20-stock parquet storage, deterministic market regime filter, bounded AI CIO overlay, AST strategy gate, evolution engine, and broker reconciliation.',
+        kpis: [
+          { val: '20', lbl: 'Parquet Stocks' },
+          { val: '8', lbl: 'Test Suites' },
+          { val: '1', lbl: 'Bounded AI' }
+        ],
+        columns: ['Data & Regime', 'Quant Lab & Backtest', 'Execution & Risk', 'Memory & Audit'],
+        nodes: [
+          {
+            id: 'nq-data',
+            col: 0,
+            type: 'store',
+            title: '20-Stock Parquet Hub',
+            file: 'core/data_hub.py',
+            desc: 'Local point-in-time historical parquet store covering 20 large-cap NSE stocks.',
+            role: 'Prevents look-ahead bias with holdout splits using data/parquet/*.parquet and universe_pit.csv.',
+            runsOn: 'Local disk (Parquet)',
+            access: ['data/parquet/*.parquet', 'data/universe_pit.csv', 'data/blackouts.json'],
+            outputs: ['Clean OHLCV DataFrames'],
+            risk: 'Static local snapshots until manually refreshed.'
+          },
+          {
+            id: 'nq-reg',
+            col: 0,
+            type: 'code',
+            title: 'Deterministic Regime',
+            file: 'regime/deterministic_regime.py',
+            desc: 'Computes base exposure multiplier from volatility/trend metrics + blackout calendar.',
+            role: 'Decides whether the market is risk-on or risk-off purely with fixed quantitative rules.',
+            runsOn: 'Local Python',
+            access: ['regime/blackout_loader.py', 'data/blackouts.json'],
+            outputs: ['RegimeState (base_multiplier)'],
+            risk: 'Does not capture sudden breaking macro shocks on its own.'
+          },
+          {
+            id: 'nq-cio',
+            col: 0,
+            type: 'hybrid',
+            title: 'Bounded CIO Overlay',
+            file: 'regime/cio_overlay.py',
+            desc: 'Can ONLY lower exposure (max 0.5×) if quant trigger + closed event enum + ≥2 sources match.',
+            role: 'Strict safety wrapper around macro news: handles only 4 closed events (RBI_POLICY_SHOCK, SOVEREIGN_MACRO_CRISIS, EXCHANGE_HALT, SYSTEMIC_LIQUIDITY_EVENT).',
+            runsOn: 'Local Python',
+            access: ['RegimeState', 'Corroborated event enum'],
+            outputs: ['RegimeState (final_multiplier)'],
+            risk: 'Designed to be conservative — cannot increase leverage above deterministic base.'
+          },
+          {
+            id: 'nq-evo',
+            col: 1,
+            type: 'hybrid',
+            title: 'Strategy Evolution Engine',
+            file: 'quant_lab/evolution_engine.py',
+            desc: 'Generates and tests candidate strategy code tracked inside trial_registry.py.',
+            role: 'Pairs LLM code generation (llm/client.py) with statistical trial counting to guard against overfitting.',
+            runsOn: 'Local Python',
+            access: ['llm/client.py', 'data/llm_cache.db', 'quant_lab/trial_registry.py'],
+            outputs: ['Candidate strategies in artifacts/candidates/'],
+            risk: 'Needs strict out-of-sample discipline; easy to overfit across many trials.'
+          },
+          {
+            id: 'nq-ast',
+            col: 1,
+            type: 'code',
+            title: 'AST Safety Gate',
+            file: 'quant_lab/ast_gate.py',
+            desc: 'Parses generated Python code with AST before execution to block unsafe calls.',
+            role: 'Rejects forbidden imports, filesystem/network escapes, and bad patterns before running in backtester.py.',
+            runsOn: 'Local Python',
+            access: ['Candidate strategy AST'],
+            outputs: ['Pass / Reject gate'],
+            risk: 'Blocks obvious hazards but is not a full OS container sandbox.'
+          },
+          {
+            id: 'nq-bt',
+            col: 1,
+            type: 'code',
+            title: 'Backtester + India Costs',
+            file: 'core/backtester.py',
+            desc: 'Simulates strategies with realistic Indian brokerage, STT, GST, and stamp duty costs.',
+            role: 'Uses core/costs_india.py so backtests don’t look fake-profitable before taxes and charges.',
+            runsOn: 'Local Python',
+            access: ['core/data_hub.py', 'core/costs_india.py'],
+            outputs: ['Net returns, Sharpe, drawdown'],
+            risk: 'Historical simulation ≠ live fill quality.'
+          },
+          {
+            id: 'nq-risk',
+            col: 2,
+            type: 'code',
+            title: 'Risk Tower',
+            file: 'core/risk_tower.py',
+            desc: 'Centralized position limits and drawdown guardrails prior to order routing.',
+            role: 'Sits between strategy signals and execution brokers to enforce hard exposure caps.',
+            runsOn: 'Local Python',
+            access: ['Orders', 'Account state'],
+            outputs: ['Approved / blocked orders'],
+            risk: 'Not connected to the simpler cloud trading-agent repo.'
+          },
+          {
+            id: 'nq-exec',
+            col: 2,
+            type: 'code',
+            title: 'Broker & Reconciler',
+            file: 'execution/reconciler.py',
+            desc: 'Abstracted broker layer: paper_broker.py, fault_mock_broker.py, and kotak_neo_broker.py.',
+            role: 'Reconciles expected vs actual fills and handles simulated broker faults before live use.',
+            runsOn: 'Local Python',
+            access: ['Paper / Mock broker by default', 'Kotak Neo adapter (code present)'],
+            outputs: ['Reconciled positions & fill logs'],
+            risk: 'Keep on paper_broker.py until live credentials, risk, and capital sizing are audited.'
+          },
+          {
+            id: 'nq-audit',
+            col: 3,
+            type: 'store',
+            title: 'Audit DB & Post-Market',
+            file: 'memory/post_market_review.py',
+            desc: 'Logs runs to data/audit.db and updates EXPERIENCE.md & PROPOSED_RULES.md.',
+            role: 'Maintains a readable markdown trail of what worked, what failed, and proposed rule changes.',
+            runsOn: 'Local SQLite + Markdown',
+            access: ['data/audit.db', 'memory/EXPERIENCE.md', 'memory/PROPOSED_RULES.md'],
+            outputs: ['Audit log & review docs'],
+            risk: 'Local-only; no cloud scheduler runs this system.'
+          }
+        ],
+        edges: [
+          ['nq-data', 'nq-reg'],
+          ['nq-reg', 'nq-cio'],
+          ['nq-data', 'nq-bt'],
+          ['nq-evo', 'nq-ast'],
+          ['nq-ast', 'nq-bt'],
+          ['nq-cio', 'nq-risk'],
+          ['nq-bt', 'nq-risk'],
+          ['nq-risk', 'nq-exec'],
+          ['nq-exec', 'nq-audit']
+        ],
+        audit: {
+          live: [
+            'Most complete quant architecture in the workspace — realistic India cost model, AST safety gate, and fault mock broker included.',
+            '20 liquid NSE stocks stored locally in Parquet format for fast backtesting.'
+          ],
+          unwired: [
+            'Separate codebase from trading-agent — not scheduled on GitHub Actions or Telegram.',
+            'kotak_neo_broker.py adapter exists, so keep execution strictly on paper_broker.py unless explicitly funding a live account.'
+          ],
+          caveats: [
+            'Two overlapping trading repos exist (trading-agent vs nse-quant-system). Eventually merging the best pieces (risk_gate + costs_india) avoids double work.'
+          ]
+        }
+      },
+
+      {
+        id: 'hackathon-engine',
+        group: 'Hackathon & Debate Swarms',
+        name: 'Apex Hackathon Engine',
+        status: 'local',
+        statusLabel: 'Local Only · 4-Stage Pipeline',
+        path: 'D:\\AI-Workspace\\projects\\hackathons\\hackathon-engine',
+        repo: 'Local workspace only',
+        summary: '4-stage evolutionary tournament pipeline: deep research swarm → divergent candidate population → blind Elo tournament → sandboxed verification & final blueprint.',
+        kpis: [
+          { val: '4', lbl: 'Stages' },
+          { val: 'Elo', lbl: 'Ranking' },
+          { val: 'Async', lbl: 'Semaphore' }
+        ],
+        columns: ['Stage 1: Research', 'Stage 2: Population', 'Stage 3: Tournament', 'Stage 4: Verify & Output'],
+        nodes: [
+          {
+            id: 'he-orch',
+            col: 0,
+            type: 'code',
+            title: 'Async Orchestrator',
+            file: 'orchestrator.py',
+            desc: 'CLI controller running Stages 1–4 with concurrency semaphore & live status.json updates.',
+            role: 'Creates timestamped artifact folders under artifacts/run_*, coordinates LLM gateway calls, and prints final Elo table.',
+            runsOn: 'Local Python (asyncio)',
+            access: ['config.py', 'llm_gateway.py', 'artifacts/'],
+            outputs: ['status.json & 04_FINAL_BLUEPRINT.md'],
+            risk: 'Long runs can hit LLM rate limits if MAX_CONCURRENCY is set too high.'
+          },
+          {
+            id: 'he-s1',
+            col: 0,
+            type: 'ai',
+            title: 'Stage 1: Research Swarm',
+            file: 'stages/stage1_research.py',
+            desc: '5-agent parallel deep research swarm building a structured hackathon dossier.',
+            role: 'Maps problem rules, sponsors, judging criteria, and technical constraints into a unified dossier.',
+            runsOn: 'Local via llm_gateway.py',
+            access: ['llm_gateway.py', 'Problem & sponsor prompt'],
+            outputs: ['Structured research dossier'],
+            risk: 'Quality depends on accurate sponsor/rules input text.'
+          },
+          {
+            id: 'he-s2',
+            col: 1,
+            type: 'ai',
+            title: 'Stage 2: Idea Population',
+            file: 'stages/stage2_population.py',
+            desc: 'Generates N divergent candidate architectures from the research dossier.',
+            role: 'Creates a broad pool of distinct concepts instead of settling on the first generic idea.',
+            runsOn: 'Local via llm_gateway.py',
+            access: ['Stage 1 dossier', 'llm_gateway.py'],
+            outputs: ['Population of candidate schemas'],
+            risk: 'Higher population sizes multiply token usage and runtime.'
+          },
+          {
+            id: 'he-s3',
+            col: 2,
+            type: 'ai',
+            title: 'Stage 3: Elo Tournament',
+            file: 'stages/stage3_tournament.py',
+            desc: 'Multi-generation blind head-to-head Elo tournament with genetic evolution.',
+            role: 'Scores candidates against each other blindly so stronger architectures survive and mutate across generations.',
+            runsOn: 'Local via llm_gateway.py',
+            access: ['Stage 2 population', 'Stage 1 dossier'],
+            outputs: ['Ranked Elo standings'],
+            risk: 'LLM judges can still favor well-written prose over practical buildability within 24–48h.'
+          },
+          {
+            id: 'he-s4',
+            col: 3,
+            type: 'hybrid',
+            title: 'Stage 4: Verifier & Blueprint',
+            file: 'stages/stage4_verifier.py',
+            desc: 'Sandboxed Python verification + final Dean-level blueprint markdown generation.',
+            role: 'Checks top candidates before writing the final 04_FINAL_BLUEPRINT.md report.',
+            runsOn: 'Local Python + LLM',
+            access: ['Stage 3 standings', 'artifacts/run_*'],
+            outputs: ['04_FINAL_BLUEPRINT.md'],
+            risk: 'Manual review still required before writing hackathon submission code.'
+          }
+        ],
+        edges: [
+          ['he-orch', 'he-s1'],
+          ['he-s1', 'he-s2'],
+          ['he-s2', 'he-s3'],
+          ['he-s3', 'he-s4']
+        ],
+        audit: {
+          live: [
+            'Clean async pipeline with checkpoint/resume support (resume_run.py) and typed schemas (schemas.py).'
+          ],
+          unwired: [
+            'Manual CLI execution only; uses its own local llm_gateway.py.'
+          ],
+          caveats: [
+            'Default prompt is set to Cognizant Open Agentic Web Challenge; pass --problem and --sponsors to target other hackathons.'
+          ]
+        }
+      },
+
+      {
+        id: 'crucible',
+        group: 'Hackathon & Debate Swarms',
+        name: 'Crucible Debate Pipeline',
+        status: 'local',
+        statusLabel: 'Local Only · 5-Phase Swarm',
+        path: 'D:\\AI-Workspace\\projects\\hackathons\\crucible',
+        repo: 'Local workspace only',
+        summary: 'Sequential 5-phase hackathon blueprint generator: Deep Research → Idea Lab (10-negative cliché filter) → 5-Judge Deliberation → Systems Architect → Demo Director.',
+        kpis: [
+          { val: '5', lbl: 'Phases' },
+          { val: '8', lbl: 'Agent Files' },
+          { val: 'MD', lbl: 'Blueprints' }
+        ],
+        columns: ['Research', 'Ideation & Critique', 'Architecture & Pitch', 'Output'],
+        nodes: [
+          {
+            id: 'cr-res',
+            col: 0,
+            type: 'ai',
+            title: 'Deep Researcher + Scout',
+            file: 'crucible/agents/deep_researcher.py',
+            desc: 'Multi-vector research swarm using search_tools.py to assemble a hackathon dossier.',
+            role: 'Collects sponsor tech, past winners, and judge backgrounds.',
+            runsOn: 'Local Python + LLM',
+            access: ['crucible/search_tools.py', 'crucible/llm_client.py'],
+            outputs: ['Research dossier'],
+            risk: 'Web search rate limits can leave thin sections in the dossier.'
+          },
+          {
+            id: 'cr-idea',
+            col: 1,
+            type: 'ai',
+            title: 'Idea Lab',
+            file: 'crucible/agents/idea_lab.py',
+            desc: 'Applies a 10-negative cliché filter and outputs 3 pure-software platform concepts.',
+            role: 'Intentionally rejects generic AI wrappers and CRUD dashboards.',
+            runsOn: 'Local Python + LLM',
+            access: ['Research dossier'],
+            outputs: ['3 pure-software concepts'],
+            risk: 'Sometimes pitches overly ambitious scope for solo/student hackathon timelines.'
+          },
+          {
+            id: 'cr-judge',
+            col: 1,
+            type: 'ai',
+            title: 'Persona Judge Board',
+            file: 'crucible/agents/persona_judge_board.py',
+            desc: '5 simulated expert judges adversarially deliberating the 3 concepts.',
+            role: 'Tests each concept against judge psychology, originality, and demo impact. (Standalone helpers bias_hunter.py & grill_master.py also live here.)',
+            runsOn: 'Local Python + LLM',
+            access: ['Idea Lab concepts', 'Research dossier'],
+            outputs: ['Deliberation critique & scores'],
+            risk: 'Simulated judges reflect LLM priors — always sanity-check against actual rubric weights.'
+          },
+          {
+            id: 'cr-arch',
+            col: 2,
+            type: 'ai',
+            title: 'Archon Systems Architect',
+            file: 'crucible/agents/architect.py',
+            desc: 'Turns the winning concept into a 24h milestone blueprint & runtime spec.',
+            role: 'Designs architecture, folder structure, and open-source stack.',
+            runsOn: 'Local Python + LLM',
+            access: ['Concepts', 'Judge feedback'],
+            outputs: ['Technical blueprint'],
+            risk: 'Verify library versions before blindly installing generated specs.'
+          },
+          {
+            id: 'cr-demo',
+            col: 2,
+            type: 'ai',
+            title: 'Demo Director',
+            file: 'crucible/agents/demo_director.py',
+            desc: 'Writes a timed pitch video script and Devpost submission copy.',
+            role: 'Packages the technical plan into a judge-ready narrative.',
+            runsOn: 'Local Python + LLM',
+            access: ['Architecture plan', 'Judge feedback'],
+            outputs: ['Video script + Devpost copy'],
+            risk: 'Needs manual editing so it sounds authentic to your team.'
+          },
+          {
+            id: 'cr-out',
+            col: 3,
+            type: 'store',
+            title: 'Master Blueprint Reports',
+            file: 'hackathons/reports/*.md',
+            desc: 'Writes full markdown blueprints (12+ generated reports already in folder).',
+            role: 'Assembled by crucible/pipeline.py into *_master_blueprint.md.',
+            runsOn: 'Local disk',
+            access: ['D:\\AI-Workspace\\projects\\hackathons\\reports'],
+            outputs: ['Standalone Markdown blueprint'],
+            risk: 'Blueprints are plans only — no code repo is scaffolded automatically.'
+          }
+        ],
+        edges: [
+          ['cr-res', 'cr-idea'],
+          ['cr-idea', 'cr-judge'],
+          ['cr-judge', 'cr-arch'],
+          ['cr-arch', 'cr-demo'],
+          ['cr-demo', 'cr-out']
+        ],
+        audit: {
+          live: [
+            '12+ full hackathon blueprints already generated in hackathons/reports/.'
+          ],
+          unwired: [
+            'bias_hunter.py, grill_master.py, and scout.py exist in crucible/agents/ but are not imported directly inside CruciblePipeline.run().'
+          ],
+          caveats: [
+            'Triggered either manually via run_crucible.py or automatically by war_room/radar_daemon.py.'
+          ]
+        }
+      },
+
+      {
+        id: 'arena-war-room',
+        group: 'Hackathon & Debate Swarms',
+        name: 'Debate Arena & War Room',
+        status: 'local',
+        statusLabel: 'Local Only · Loop + Daemon',
+        path: 'D:\\AI-Workspace\\projects\\hackathons\\arena',
+        repo: 'Local workspace only',
+        summary: 'Two companion tools: DebateArenaEngine (continuous 5-agent debate & pre-mortem loop with live web search) and War Room Radar Daemon (polls Devpost API and auto-runs Crucible).',
+        kpis: [
+          { val: '5', lbl: 'Arena Agents' },
+          { val: '600s', lbl: 'Radar Poll' },
+          { val: 'Web', lbl: 'Live Search' }
+        ],
+        columns: ['Devpost Radar', 'Debate Arena Loop', 'Synthesis & UI'],
+        nodes: [
+          {
+            id: 'aw-radar',
+            col: 0,
+            type: 'code',
+            title: 'Devpost Radar Daemon',
+            file: 'war_room/radar_daemon.py',
+            desc: 'Polls Devpost API every 600s for open online hackathons and skips analyzed titles.',
+            role: 'Uses primp to hit devpost.com/api/hackathons and automatically launches CruciblePipeline on new competitions.',
+            runsOn: 'Local Python daemon',
+            access: ['devpost.com/api/hackathons', 'hackathons/reports/', 'crucible/pipeline.py'],
+            outputs: ['Triggers Crucible blueprints'],
+            risk: 'Fuzzy keyword matching can occasionally skip a new hackathon that shares words with an old report.'
+          },
+          {
+            id: 'aw-scout',
+            col: 1,
+            type: 'ai',
+            title: 'Arena: Scout',
+            file: 'arena/engine.py',
+            desc: 'Runs live web searches and page extraction each round via arena/knowledge.py.',
+            role: 'Feeds fresh external evidence into the continuous debate feed.',
+            runsOn: 'Local Python + LLM',
+            access: ['arena/knowledge.py', 'arena/llm.py'],
+            outputs: ['web_log & research notes'],
+            risk: 'Target sites may block scraping or return partial text.'
+          },
+          {
+            id: 'aw-prop',
+            col: 1,
+            type: 'ai',
+            title: 'Arena: Proposer',
+            file: 'arena/engine.py',
+            desc: 'Evolves the winning hackathon idea and execution plan each round.',
+            role: 'Responds directly to Critic and Pre-Mortem objections.',
+            runsOn: 'Local Python + LLM',
+            access: ['Current Living Master Plan', 'Round feed'],
+            outputs: ['Updated concept proposal'],
+            risk: 'Can drift into scope creep over many rounds.'
+          },
+          {
+            id: 'aw-crit',
+            col: 1,
+            type: 'ai',
+            title: 'Arena: Critic & Pre-Mortem',
+            file: 'arena/engine.py',
+            desc: 'Two red-team roles: Judge Critic + Failure Analyst ("It is Jan 12, 2027 and we LOST. Why?").',
+            role: 'Forces concrete failure analysis before upgrades merge into the master plan.',
+            runsOn: 'Local Python + LLM',
+            access: ['Proposer draft', 'Judge personas'],
+            outputs: ['Critiques & failure modes'],
+            risk: 'Infinite rounds (max_rounds = 0) will run until manually stopped.'
+          },
+          {
+            id: 'aw-syn',
+            col: 2,
+            type: 'ai',
+            title: 'Arena: Synthesizer & UI',
+            file: 'arena/server.py',
+            desc: 'Merges surviving upgrades into the Living Master Plan and streams state to arena/static/.',
+            role: 'Saves run snapshots into arena/runs/ and exposes a local web interface.',
+            runsOn: 'Local Python server',
+            access: ['arena/runs/', 'arena/static/'],
+            outputs: ['Living Master Plan + score history'],
+            risk: 'State lives in memory + local run folder; stops if laptop shuts down.'
+          }
+        ],
+        edges: [
+          ['aw-radar', 'aw-syn'],
+          ['aw-scout', 'aw-prop'],
+          ['aw-prop', 'aw-crit'],
+          ['aw-crit', 'aw-syn'],
+          ['aw-syn', 'aw-prop']
+        ],
+        audit: {
+          live: [
+            'Built with threading lock & stop event for clean start/stop rounds.'
+          ],
+          unwired: [
+            'Radar daemon is not running continuously right now — start manually when hunting hackathons.'
+          ],
+          caveats: [
+            'Fuzzy report deduplication in radar_daemon.py can false-match common words.'
+          ]
+        }
+      }
+    ];
+
+    // State
+    let activeSysId = SYSTEMS[0].id;
+    let activeTab = 'map';
+    let activeFilter = 'all';
+    let selectedNodeId = null;
+    let searchQuery = '';
+
+    const typeMeta = {
+      ai: { label: 'AI Call', cls: 'type-ai', dot: 'var(--ai-dot)' },
+      hybrid: { label: 'Hybrid', cls: 'type-hybrid', dot: 'var(--hybrid-dot)' },
+      code: { label: 'Pure Code', cls: 'type-code', dot: 'var(--code-dot)' },
+      store: { label: 'Storage', cls: 'type-store', dot: 'var(--store-dot)' }
+    };
+
+    function getActiveSys() {
+      return SYSTEMS.find(s => s.id === activeSysId) || SYSTEMS[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderSidebar() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = SYSTEMS.filter(s => {
+        if (!q) return true;
+        return s.name.toLowerCase().includes(q)
+          || s.summary.toLowerCase().includes(q)
+          || s.nodes.some(n => n.title.toLowerCase().includes(q) || n.file.toLowerCase().includes(q));
+      });
+
+      const groups = {};
+      filtered.forEach(s => {
+        if (!groups[s.group]) groups[s.group] = [];
+        groups[s.group].push(s);
+      });
+
+      const listEl = document.getElementById('sidebarList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No matching systems.</div>`;
+      } else {
+        let html = '';
+        Object.keys(groups).forEach(g => {
+          html += `<div class="group-label">${escapeHtml(g)}</div>`;
+          groups[g].forEach(s => {
+            const aiCount = s.nodes.filter(n => n.type === 'ai' || n.type === 'hybrid').length;
+            const codeCount = s.nodes.filter(n => n.type === 'code').length;
+            html += `
+              <button class="sys-item ${s.id === activeSysId ? 'active' : ''}" data-sys="${s.id}">
+                <div class="sys-item-top">
+                  <span class="sys-name">${escapeHtml(s.name)}</span>
+                  <span class="status-dot ${s.status}"></span>
+                </div>
+                <div class="sys-meta">
+                  <span>${aiCount} AI/Hyb · ${codeCount} Code</span>
+                  <span>${s.status === 'live' ? 'CLOUD' : 'LOCAL'}</span>
+                </div>
+              </button>`;
+          });
+        });
+        listEl.innerHTML = html;
+      }
+
+      listEl.querySelectorAll('.sys-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeSysId = btn.dataset.sys;
+          selectedNodeId = null;
+          activeFilter = 'all';
+          syncFilterButtons();
+          renderAll();
+        });
+      });
+
+      // Global summary footer
+      const totalNodes = SYSTEMS.reduce((a, s) => a + s.nodes.length, 0);
+      const totalAI = SYSTEMS.reduce((a, s) => a + s.nodes.filter(n => n.type === 'ai' || n.type === 'hybrid').length, 0);
+      const liveCount = SYSTEMS.filter(s => s.status === 'live').length;
+      document.getElementById('sidebarFooter').innerHTML = `
+        <div><div class="mini-stat-num">${SYSTEMS.length}</div><div class="mini-stat-lbl">Systems</div></div>
+        <div><div class="mini-stat-num">${totalAI}/${totalNodes}</div><div class="mini-stat-lbl">AI Nodes</div></div>
+        <div><div class="mini-stat-num">${liveCount}</div><div class="mini-stat-lbl">Cloud Live</div></div>
+      `;
+    }
+
+    function renderHeader() {
+      const sys = getActiveSys();
+      const pillCls = sys.status === 'live' ? 'pill-live' : 'pill-local';
+      document.getElementById('sysTitle').innerHTML = `
+        <span>${escapeHtml(sys.name)}</span>
+        <span class="pill ${pillCls}">${escapeHtml(sys.statusLabel)}</span>
+      `;
+      document.getElementById('sysSummary').textContent = sys.summary;
+      document.getElementById('sysPath').textContent = `${sys.path}  ·  ${sys.repo}`;
+
+      document.getElementById('kpiStrip').innerHTML = sys.kpis.map(k => `
+        <div class="kpi">
+          <div class="kpi-val">${escapeHtml(k.val)}</div>
+          <div class="kpi-lbl">${escapeHtml(k.lbl)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('typeFilters').style.display = (activeTab === 'map' || activeTab === 'table') ? 'flex' : 'none';
+    }
+
+    function syncFilterButtons() {
+      document.querySelectorAll('.filter-chip').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === activeFilter);
+      });
+    }
+
+    function getConnectedIds(sys, nodeId) {
+      if (!nodeId) return null;
+      const set = new Set([nodeId]);
+      sys.edges.forEach(([from, to]) => {
+        if (from === nodeId) set.add(to);
+        if (to === nodeId) set.add(from);
+      });
+      return set;
+    }
+
+    function renderMap(sys) {
+      const pane = document.getElementById('viewPane');
+      const connected = getConnectedIds(sys, selectedNodeId);
+
+      let colsHtml = '';
+      sys.columns.forEach((colTitle, idx) => {
+        const colNodes = sys.nodes.filter(n => n.col === idx);
+        colsHtml += `<div class="col-lane">
+          <div class="col-title">${escapeHtml(colTitle)}</div>
+          ${colNodes.map(n => {
+            const tm = typeMeta[n.type];
+            const isDim = (activeFilter !== 'all' && n.type !== activeFilter)
+              || (connected && !connected.has(n.id));
+            return `
+              <button class="node-card ${n.id === selectedNodeId ? 'selected' : ''} ${n.unwired ? 'unwired' : ''} ${isDim ? 'dimmed' : ''}" data-node="${n.id}" id="node-${n.id}">
+                <div class="node-head">
+                  <span class="type-badge ${tm.cls}">${tm.label}</span>
+                  ${n.stateLabel ? `<span class="node-state">${escapeHtml(n.stateLabel)}</span>` : ''}
+                </div>
+                <div class="node-title">${escapeHtml(n.title)}</div>
+                <div class="node-file">${escapeHtml(n.file)}</div>
+                <div class="node-desc">${escapeHtml(n.desc)}</div>
+              </button>`;
+          }).join('')}
+        </div>`;
+      });
+
+      pane.innerHTML = `
+        <div class="canvas-wrap">
+          <div class="graph-stage" id="graphStage">
+            <svg class="edge-layer" id="edgeSvg"></svg>
+            ${colsHtml}
+          </div>
+        </div>
+      `;
+
+      pane.querySelectorAll('.node-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedNodeId = (selectedNodeId === btn.dataset.node) ? null : btn.dataset.node;
+          renderMap(sys);
+          renderDrawer();
+        });
+      });
+
+      requestAnimationFrame(() => drawEdges(sys));
+    }
+
+    function drawEdges(sys) {
+      const stage = document.getElementById('graphStage');
+      const svg = document.getElementById('edgeSvg');
+      if (!stage || !svg) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      svg.setAttribute('width', stage.scrollWidth);
+      svg.setAttribute('height', stage.scrollHeight);
+
+      let defs = `
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b5b5ad" />
+          </marker>
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#161614" />
+          </marker>
+        </defs>`;
+
+      let paths = '';
+      sys.edges.forEach(([fromId, toId]) => {
+        const a = document.getElementById(`node-${fromId}`);
+        const b = document.getElementById(`node-${toId}`);
+        if (!a || !b) return;
+
+        const ar = a.getBoundingClientRect();
+        const br = b.getBoundingClientRect();
+
+        const aCol = sys.nodes.find(n => n.id === fromId)?.col ?? 0;
+        const bCol = sys.nodes.find(n => n.id === toId)?.col ?? 0;
+
+        const isHighlighted = selectedNodeId && (fromId === selectedNodeId || toId === selectedNodeId);
+        const isDimmed = selectedNodeId && !isHighlighted;
+
+        let d = '';
+        if (aCol < bCol) {
+          // Left to right curve
+          const x1 = ar.right - stageRect.left;
+          const y1 = ar.top + ar.height / 2 - stageRect.top;
+          const x2 = br.left - stageRect.left;
+          const y2 = br.top + br.height / 2 - stageRect.top;
+          const dx = Math.max(24, (x2 - x1) * 0.5);
+          d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        } else if (aCol > bCol) {
+          // Feedback loop back edge (routed gracefully underneath)
+          const x1 = ar.left + ar.width / 2 - stageRect.left;
+          const y1 = ar.bottom - stageRect.top;
+          const x2 = br.left + br.width / 2 - stageRect.left;
+          const y2 = br.bottom - stageRect.top;
+          const drop = Math.max(y1, y2) + 28;
+          d = `M ${x1} ${y1} C ${x1} ${drop}, ${x2} ${drop}, ${x2} ${y2}`;
+        } else {
+          // Same column vertical
+          const x1 = ar.left + ar.width / 2 - stageRect.left;
+          const x2 = br.left + br.width / 2 - stageRect.left;
+          if (ar.top < br.top) {
+            const y1 = ar.bottom - stageRect.top;
+            const y2 = br.top - stageRect.top;
+            d = `M ${x1} ${y1} L ${x2} ${y2}`;
+          } else {
+            const y1 = ar.top - stageRect.top;
+            const y2 = br.bottom - stageRect.top;
+            d = `M ${x1} ${y1} L ${x2} ${y2}`;
+          }
+        }
+
+        const stroke = isHighlighted ? '#161614' : '#c4c4bc';
+        const sw = isHighlighted ? '1.8' : '1.25';
+        const opacity = isDimmed ? '0.16' : '1';
+        const marker = isHighlighted ? 'url(#arrow-active)' : 'url(#arrow)';
+        const dash = aCol > bCol ? 'stroke-dasharray="4 3"' : '';
+        paths += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}" ${dash} marker-end="${marker}" />`;
+      });
+
+      svg.innerHTML = defs + paths;
+    }
+
+    function renderTable(sys) {
+      const pane = document.getElementById('viewPane');
+      const rows = sys.nodes.filter(n => activeFilter === 'all' || n.type === activeFilter);
+      pane.innerHTML = `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Type</th>
+                <th>Job (Plain English)</th>
+                <th>Access / Secrets / Files</th>
+                <th>Runs On</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(n => {
+                const tm = typeMeta[n.type];
+                return `
+                  <tr data-node="${n.id}">
+                    <td>
+                      <div class="td-name">${escapeHtml(n.title)}${n.unwired ? ' <span class="pill pill-warn" style="margin-left:4px">UNWIRED</span>' : ''}</div>
+                      <div class="td-file">${escapeHtml(n.file)}</div>
+                    </td>
+                    <td><span class="type-badge ${tm.cls}">${tm.label}</span></td>
+                    <td>${escapeHtml(n.role)}</td>
+                    <td><div class="chip-list">${n.access.map(a => `<span class="access-chip">${escapeHtml(a)}</span>`).join('')}</div></td>
+                    <td>${escapeHtml(n.runsOn)}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      pane.querySelectorAll('tbody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          selectedNodeId = tr.dataset.node;
+          renderDrawer();
+        });
+      });
+    }
+
+    function renderAudit(sys) {
+      const pane = document.getElementById('viewPane');
+      pane.innerHTML = `
+        <div class="audit-wrap">
+          <div class="audit-grid">
+            <div class="audit-card">
+              <h3><span class="status-dot live"></span> What Actually Works Right Now</h3>
+              <ul class="audit-list">${sys.audit.live.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            </div>
+            <div class="audit-card">
+              <h3><span class="status-dot local"></span> Built But Not Wired In</h3>
+              <ul class="audit-list">${sys.audit.unwired.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            </div>
+            <div class="audit-card">
+              <h3><span class="status-dot" style="background:#d97706"></span> Risks & Honest Caveats</h3>
+              <ul class="audit-list">${sys.audit.caveats.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDrawer() {
+      const ws = document.getElementById('workspace');
+      const drawer = document.getElementById('drawer');
+      const sys = getActiveSys();
+      const node = sys.nodes.find(n => n.id === selectedNodeId);
+
+      if (!node || activeTab === 'audit') {
+        drawer.style.display = 'none';
+        ws.classList.add('no-drawer');
+        return;
+      }
+
+      ws.classList.remove('no-drawer');
+      drawer.style.display = 'flex';
+      const tm = typeMeta[node.type];
+
+      const incoming = sys.edges.filter(([, to]) => to === node.id).map(([from]) => sys.nodes.find(n => n.id === from)).filter(Boolean);
+      const outgoing = sys.edges.filter(([from]) => from === node.id).map(([, to]) => sys.nodes.find(n => n.id === to)).filter(Boolean);
+
+      drawer.innerHTML = `
+        <div class="drawer-header">
+          <div>
+            <span class="type-badge ${tm.cls}">${tm.label}</span>
+            ${node.unwired ? `<span class="pill pill-warn" style="margin-left:4px">UNWIRED</span>` : ''}
+            <div class="drawer-title">${escapeHtml(node.title)}</div>
+          </div>
+          <button class="close-btn" id="closeDrawer" title="Close">×</button>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-label">What It Does</div>
+          <div class="drawer-text">${escapeHtml(node.role)}</div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-label">Source File</div>
+          <div class="mono-box">${escapeHtml(node.file)}</div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-label">Runs On</div>
+          <div class="drawer-text">${escapeHtml(node.runsOn)}</div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-label">Access (APIs / Files / Secrets)</div>
+          <div class="chip-list">
+            ${node.access.map(a => `<span class="access-chip">${escapeHtml(a)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-label">Outputs</div>
+          <div class="drawer-text">${escapeHtml(node.outputs.join(' · '))}</div>
+        </div>
+
+        ${(incoming.length || outgoing.length) ? `
+          <div class="drawer-section">
+            <div class="drawer-label">Connections</div>
+            ${incoming.map(n => `<button class="conn-btn" data-jump="${n.id}"><span>${escapeHtml(n.title)}</span><span class="conn-dir">← INPUT</span></button>`).join('')}
+            ${outgoing.map(n => `<button class="conn-btn" data-jump="${n.id}"><span>${escapeHtml(n.title)}</span><span class="conn-dir">OUTPUT →</span></button>`).join('')}
+          </div>` : ''}
+
+        <div class="drawer-section" style="border-bottom:none">
+          <div class="drawer-label">What Can Break</div>
+          <div class="warn-box">${escapeHtml(node.risk)}</div>
+        </div>
+      `;
+
+      document.getElementById('closeDrawer').addEventListener('click', () => {
+        selectedNodeId = null;
+        renderDrawer();
+        if (activeTab === 'map') renderMap(sys);
+      });
+
+      drawer.querySelectorAll('.conn-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedNodeId = btn.dataset.jump;
+          renderDrawer();
+          if (activeTab === 'map') renderMap(sys);
+        });
+      });
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderHeader();
+      const sys = getActiveSys();
+      if (activeTab === 'map') renderMap(sys);
+      else if (activeTab === 'table') renderTable(sys);
+      else renderAudit(sys);
+      renderDrawer();
+    }
+
+    // Event bindings
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderSidebar();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        if (activeTab === 'table') selectedNodeId = null;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        syncFilterButtons();
+        const sys = getActiveSys();
+        if (activeTab === 'map') renderMap(sys);
+        else if (activeTab === 'table') renderTable(sys);
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeTab === 'map') drawEdges(getActiveSys());
+    });
+
+    // Boot
+    renderAll();
+  </script>
+</body>
 </html>

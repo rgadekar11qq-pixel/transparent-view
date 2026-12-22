@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
       --bg: #f6f6f3;
@@ -789,6 +790,205 @@
       font-size: 13px;
     }
 
+    /* Live Trading Graph View */
+    .graph-page {
+      padding: 20px 22px 28px;
+      background: var(--bg);
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .market-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sym-select {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .tb-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .tb-btn:hover { background: var(--bg); color: var(--text); }
+    .tb-btn.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+
+    .tb-btn.toggle-on {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .price-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .price-main {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .price-sym {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .price-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-chg {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-chg.up { color: #166534; }
+    .price-chg.down { color: #991b1b; }
+
+    .price-metrics {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .price-metrics span strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    #lwChartBox {
+      width: 100%;
+      height: 360px;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .chart-footnote {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .graph-bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 14px;
+    }
+
+    .sub-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+    }
+
+    .sub-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sub-card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #eqChartBox {
+      width: 100%;
+      height: 160px;
+    }
+
+    .sig-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .sig-row:first-of-type { border-top: none; padding-top: 0; }
+
+    @media (max-width: 960px) {
+      .graph-bottom-grid { grid-template-columns: 1fr; }
+    }
+
     /* Responsive */
     @media (max-width: 1024px) {
       .app { grid-template-columns: 220px 1fr; }
@@ -841,6 +1041,7 @@
         <div class="tabs-bar">
           <div class="tabs">
             <button class="tab-btn active" data-tab="map">Workflow Map</button>
+            <button class="tab-btn" data-tab="graph">Live Graph</button>
             <button class="tab-btn" data-tab="table">Access Table</button>
             <button class="tab-btn" data-tab="audit">Audit & Gaps</button>
           </div>
@@ -1988,7 +2189,7 @@
       const sys = getActiveSys();
       const node = sys.nodes.find(n => n.id === selectedNodeId);
 
-      if (!node || activeTab === 'audit') {
+      if (!node || activeTab === 'audit' || activeTab === 'graph') {
         drawer.style.display = 'none';
         ws.classList.add('no-drawer');
         return;
@@ -2066,11 +2267,319 @@
       });
     }
 
+    // --- Live Trading Graph Data & Logic ---
+    const MARKET_SYMBOLS = [
+      'RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ICICIBANK',
+      'SBIN', 'ITC', 'WIPRO', 'AXISBANK', 'KOTAKBANK',
+      'YESBANK', 'IDFCFIRSTB', 'SHK'
+    ];
+
+    const TIMEFRAMES = [
+      { id: '15m_5d', label: '15m · 5D', interval: '15m', range: '5d' },
+      { id: '1d_1mo', label: '1D · 1M', interval: '1d', range: '1mo' },
+      { id: '1d_3mo', label: '1D · 3M', interval: '1d', range: '3mo' },
+      { id: '1d_6mo', label: '1D · 6M', interval: '1d', range: '6mo' },
+      { id: '1d_1y', label: '1D · 1Y', interval: '1d', range: '1y' }
+    ];
+
+    // Real recorded paper calls from D:\AI-Workspace\projects\trading-agent\data\paper_trading_ledger.json
+    const PAPER_CALLS = {
+      RELIANCE: [
+        { date: '2026-12-22', action: 'BUY', conf: 70, entry: 1235.0, target: 1273.5, sl: 1200.0, model: 'Meta-Llama-3_3-70B (ovh-keyless)', status: 'OPEN', rationale: "Extremely low RSI of 11.89 indicates a potential oversold bounce." },
+        { date: '2026-12-15', action: 'BUY', conf: 55, entry: 1275.7, target: 1300.0, sl: 1265.0, model: 'nemotron-3-ultra (kilo)', status: 'LOSS (-1.51%)', rationale: "Oversold RSI at 50-day SMA support despite contracting volume." },
+        { date: '2026-11-20', action: 'SELL', conf: 85, entry: 1377.5, target: 1335.0, sl: 1395.0, model: 'Qwen3.6-27B (ovh)', status: 'WIN (+7.38%)', rationale: "Extremely overbought RSI (98.19) with sub-average volume." }
+      ],
+      TCS: [{ date: '2026-12-22', action: 'HOLD', conf: 52, entry: 2533.0, target: 2583.66, sl: 2482.34, model: 'rsi-sma-deterministic', status: 'HOLD', rationale: 'Quant fallback: Neutral consolidation (RSI 51.0).' }],
+      INFY: [{ date: '2026-12-22', action: 'HOLD', conf: 52, entry: 1118.1, target: 1140.46, sl: 1095.74, model: 'rsi-sma-deterministic', status: 'HOLD', rationale: 'Quant fallback: Neutral consolidation (RSI 43.37).' }],
+      HDFCBANK: [{ date: '2026-12-22', action: 'HOLD', conf: 52, entry: 864.7, target: 881.99, sl: 847.41, model: 'rsi-sma-deterministic', status: 'HOLD', rationale: 'Quant fallback: Neutral consolidation (RSI 54.64).' }],
+      ICICIBANK: [{ date: '2026-12-22', action: 'HOLD', conf: 52, entry: 1620.0, target: 1652.4, sl: 1587.6, model: 'rsi-sma-deterministic', status: 'HOLD', rationale: 'Quant fallback: Neutral consolidation (RSI 42.01).' }],
+      YESBANK: [{ date: '2026-12-22', action: 'BUY', conf: 70, entry: 18.32, target: 19.5, sl: 17.5, model: 'gpt-oss-20b (ovh)', status: 'OPEN', rationale: 'Price above 20 & 50 SMAs with moderate RSI and above-avg volume.' }],
+      IDFCFIRSTB: [{ date: '2026-12-22', action: 'BUY', conf: 70, entry: 81.0, target: 83.24, sl: 79.38, model: 'rsi-sma-deterministic', status: 'OPEN', rationale: 'Daily RSI 29.0 oversold signal.' }],
+      SHK: [{ date: '2026-12-22', action: 'HOLD', conf: 60, entry: 124.99, target: 132.6, sl: 123.2, model: 'nemotron-3-ultra (kilo)', status: 'HOLD', rationale: 'Below 20/50 SMAs, RSI 34.68, contracting volume.' }]
+    };
+
+    const EQUITY_POINTS = [
+      { time: '2026-11-20', value: 0.0 },
+      { time: '2026-12-15', value: 7.38 },
+      { time: '2026-12-18', value: 5.87 },
+      { time: '2026-12-22', value: 5.87 }
+    ];
+
+    let graphState = {
+      symbol: 'RELIANCE',
+      tfId: '1d_3mo',
+      showSma20: true,
+      showSma50: true,
+      showLevels: true,
+      autoRefresh: true
+    };
+    let lwChart = null;
+    let eqChart = null;
+    let graphTimer = null;
+
+    function computeSMA(candles, period) {
+      const out = [];
+      for (let i = period - 1; i < candles.length; i++) {
+        let sum = 0;
+        for (let j = i - period + 1; j <= i; j++) sum += candles[j].close;
+        out.push({ time: candles[i].time, value: Number((sum / period).toFixed(2)) });
+      }
+      return out;
+    }
+
+    function computeRSI(candles, period = 14) {
+      if (candles.length <= period) return null;
+      let gains = 0, losses = 0;
+      for (let i = candles.length - period; i < candles.length; i++) {
+        const d = candles[i].close - candles[i - 1].close;
+        if (d > 0) gains += d; else losses -= d;
+      }
+      const avgG = gains / period;
+      const avgL = losses / period;
+      if (avgL === 0) return 100;
+      const rs = avgG / avgL;
+      return Number((100 - 100 / (1 + rs)).toFixed(1));
+    }
+
+    function clearGraphTimer() {
+      if (graphTimer) {
+        clearInterval(graphTimer);
+        graphTimer = null;
+      }
+    }
+
+    function renderGraphView() {
+      clearGraphTimer();
+      const pane = document.getElementById('viewPane');
+      const calls = PAPER_CALLS[graphState.symbol] || [];
+
+      pane.innerHTML = `
+        <div class="graph-page">
+          <div class="market-toolbar">
+            <div class="toolbar-group">
+              <select id="symSelect" class="sym-select" aria-label="Select NSE symbol">
+                ${MARKET_SYMBOLS.map(s => `<option value="${s}" ${s === graphState.symbol ? 'selected' : ''}>NSE:${s}</option>`).join('')}
+              </select>
+              ${TIMEFRAMES.map(tf => `<button class="tb-btn ${tf.id === graphState.tfId ? 'active' : ''}" data-tf="${tf.id}">${tf.label}</button>`).join('')}
+            </div>
+            <div class="toolbar-group">
+              <button class="tb-btn ${graphState.showSma20 ? 'toggle-on' : ''}" id="togSma20">SMA 20</button>
+              <button class="tb-btn ${graphState.showSma50 ? 'toggle-on' : ''}" id="togSma50">SMA 50</button>
+              <button class="tb-btn ${graphState.showLevels ? 'toggle-on' : ''}" id="togLevels">Entry/T/SL</button>
+              <button class="tb-btn ${graphState.autoRefresh ? 'toggle-on' : ''}" id="togAuto">Auto 60s</button>
+              <button class="tb-btn" id="btnRefresh">↻ Refresh</button>
+            </div>
+          </div>
+
+          <div class="price-card">
+            <div class="price-head">
+              <div class="price-main">
+                <span class="price-sym">${escapeHtml(graphState.symbol)}.NS</span>
+                <span class="price-val" id="livePrice">—</span>
+                <span class="price-chg" id="liveChg">Loading…</span>
+              </div>
+              <div class="price-metrics" id="liveMetrics">
+                <span>RSI(14): <strong>—</strong></span>
+                <span>High: <strong>—</strong></span>
+                <span>Low: <strong>—</strong></span>
+              </div>
+            </div>
+            <div id="lwChartBox"></div>
+            <div class="chart-footnote">
+              <span id="feedStatus">Connecting to /api/market…</span>
+              <span>SMA20 <span style="color:#0d9488">●</span> · SMA50 <span style="color:#d97706">●</span> · Live Yahoo Finance NSE feed (paper trading only)</span>
+            </div>
+          </div>
+
+          <div class="graph-bottom-grid">
+            <div class="sub-card">
+              <div class="sub-card-head">
+                <span class="sub-card-title">Paper Equity Curve (Cumulative PnL %)</span>
+                <span class="pill pill-live">1W / 1L · +5.87%</span>
+              </div>
+              <div id="eqChartBox"></div>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-card-head">
+                <span class="sub-card-title">Recorded Calls — ${escapeHtml(graphState.symbol)}</span>
+                <span class="pill pill-local">${calls.length} logged</span>
+              </div>
+              ${calls.length ? calls.map(c => {
+                const badgeCls = c.action === 'BUY' ? 'pill-live' : (c.action === 'SELL' ? 'pill-warn' : 'pill-local');
+                return `
+                  <div class="sig-row">
+                    <div>
+                      <div>
+                        <span class="pill ${badgeCls}">${c.action} ${c.conf}%</span>
+                        <span style="font-family:var(--font-mono);font-size:11px;margin-left:6px;color:var(--text)">₹${c.entry} → T:₹${c.target} / SL:₹${c.sl}</span>
+                      </div>
+                      <div style="margin-top:4px;font-size:11.5px;color:var(--text-secondary)">${escapeHtml(c.rationale)}</div>
+                    </div>
+                    <div style="text-align:right;font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);white-space:nowrap">
+                      <div>${c.date}</div>
+                      <div style="color:var(--text)">${escapeHtml(c.status)}</div>
+                      <div>${escapeHtml(c.model)}</div>
+                    </div>
+                  </div>`;
+              }).join('') : `<div style="font-size:12px;color:var(--text-muted);padding:14px 0">No swing calls logged for ${escapeHtml(graphState.symbol)} yet. Live price chart above still updates directly from NSE.</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('symSelect').addEventListener('change', e => {
+        graphState.symbol = e.target.value;
+        renderGraphView();
+      });
+      pane.querySelectorAll('[data-tf]').forEach(b => {
+        b.addEventListener('click', () => {
+          graphState.tfId = b.dataset.tf;
+          renderGraphView();
+        });
+      });
+      document.getElementById('togSma20').addEventListener('click', () => { graphState.showSma20 = !graphState.showSma20; renderGraphView(); });
+      document.getElementById('togSma50').addEventListener('click', () => { graphState.showSma50 = !graphState.showSma50; renderGraphView(); });
+      document.getElementById('togLevels').addEventListener('click', () => { graphState.showLevels = !graphState.showLevels; renderGraphView(); });
+      document.getElementById('togAuto').addEventListener('click', () => { graphState.autoRefresh = !graphState.autoRefresh; renderGraphView(); });
+      document.getElementById('btnRefresh').addEventListener('click', () => loadMarketChart());
+
+      renderEquityCurve();
+      loadMarketChart();
+
+      if (graphState.autoRefresh) {
+        graphTimer = setInterval(() => {
+          if (activeTab === 'graph') loadMarketChart();
+        }, 60000);
+      }
+    }
+
+    function renderEquityCurve() {
+      const box = document.getElementById('eqChartBox');
+      if (!box || !window.LightweightCharts) return;
+      if (eqChart) { try { eqChart.remove(); } catch {} eqChart = null; }
+      eqChart = window.LightweightCharts.createChart(box, {
+        width: box.clientWidth,
+        height: 160,
+        layout: { background: { color: '#ffffff' }, textColor: '#585852', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10 },
+        grid: { vertLines: { color: '#f0f0eb' }, horzLines: { color: '#f0f0eb' } },
+        rightPriceScale: { borderColor: '#e2e2dd' },
+        timeScale: { borderColor: '#e2e2dd' },
+        handleScroll: false,
+        handleScale: false
+      });
+      const area = eqChart.addAreaSeries({
+        lineColor: '#166534',
+        topColor: 'rgba(22, 101, 52, 0.16)',
+        bottomColor: 'rgba(22, 101, 52, 0.01)',
+        lineWidth: 2,
+        priceFormat: { type: 'custom', formatter: v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%` }
+      });
+      area.setData(EQUITY_POINTS);
+      eqChart.timeScale().fitContent();
+    }
+
+    async function loadMarketChart() {
+      const box = document.getElementById('lwChartBox');
+      const statusEl = document.getElementById('feedStatus');
+      const priceEl = document.getElementById('livePrice');
+      const chgEl = document.getElementById('liveChg');
+      const metricsEl = document.getElementById('liveMetrics');
+      if (!box || !window.LightweightCharts) {
+        if (statusEl) statusEl.textContent = 'Chart library failed to load (offline or CDN blocked).';
+        return;
+      }
+
+      const tf = TIMEFRAMES.find(x => x.id === graphState.tfId) || TIMEFRAMES[2];
+      statusEl.textContent = `Fetching ${graphState.symbol}.NS (${tf.label})…`;
+
+      try {
+        const res = await fetch(`/api/market?symbol=${encodeURIComponent(graphState.symbol)}&range=${tf.range}&interval=${tf.interval}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.candles || !data.candles.length) throw new Error('Empty candle feed');
+
+        priceEl.textContent = `₹${data.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const up = data.change >= 0;
+        chgEl.textContent = `${up ? '+' : ''}${data.change.toFixed(2)} (${up ? '+' : ''}${data.changePct.toFixed(2)}%)`;
+        chgEl.className = `price-chg ${up ? 'up' : 'down'}`;
+
+        const hi = Math.max(...data.candles.map(c => c.high));
+        const lo = Math.min(...data.candles.map(c => c.low));
+        const rsi = computeRSI(data.candles, 14);
+        metricsEl.innerHTML = `
+          <span>RSI(14): <strong>${rsi ?? '—'}</strong></span>
+          <span>High: <strong>₹${hi.toFixed(2)}</strong></span>
+          <span>Low: <strong>₹${lo.toFixed(2)}</strong></span>
+          <span>Bars: <strong>${data.candles.length}</strong></span>
+        `;
+
+        if (lwChart) { try { lwChart.remove(); } catch {} lwChart = null; }
+        lwChart = window.LightweightCharts.createChart(box, {
+          width: box.clientWidth,
+          height: 360,
+          layout: { background: { color: '#ffffff' }, textColor: '#585852', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+          grid: { vertLines: { color: '#f1f1ec' }, horzLines: { color: '#f1f1ec' } },
+          crosshair: { mode: window.LightweightCharts.CrosshairMode.Normal },
+          rightPriceScale: { borderColor: '#e2e2dd' },
+          timeScale: { borderColor: '#e2e2dd', timeVisible: tf.interval !== '1d' }
+        });
+
+        const candleSeries = lwChart.addCandlestickSeries({
+          upColor: '#166534',
+          downColor: '#b91c1c',
+          borderVisible: false,
+          wickUpColor: '#166534',
+          wickDownColor: '#b91c1c'
+        });
+        candleSeries.setData(data.candles);
+
+        const volSeries = lwChart.addHistogramSeries({
+          priceFormat: { type: 'volume' },
+          priceScaleId: '',
+          scaleMargins: { top: 0.82, bottom: 0 }
+        });
+        volSeries.setData(data.candles.map(c => ({
+          time: c.time,
+          value: c.volume,
+          color: c.close >= c.open ? 'rgba(22, 101, 52, 0.22)' : 'rgba(185, 28, 28, 0.22)'
+        })));
+
+        if (graphState.showSma20 && data.candles.length >= 20) {
+          const s20 = lwChart.addLineSeries({ color: '#0d9488', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+          s20.setData(computeSMA(data.candles, 20));
+        }
+        if (graphState.showSma50 && data.candles.length >= 50) {
+          const s50 = lwChart.addLineSeries({ color: '#d97706', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+          s50.setData(computeSMA(data.candles, 50));
+        }
+
+        if (graphState.showLevels) {
+          const latest = (PAPER_CALLS[graphState.symbol] || [])[0];
+          if (latest) {
+            candleSeries.createPriceLine({ price: latest.entry, color: '#334155', lineWidth: 1, lineStyle: 2, title: `Entry (${latest.action})` });
+            if (latest.target) candleSeries.createPriceLine({ price: latest.target, color: '#166534', lineWidth: 1, lineStyle: 1, title: 'Target' });
+            if (latest.sl) candleSeries.createPriceLine({ price: latest.sl, color: '#b91c1c', lineWidth: 1, lineStyle: 1, title: 'Stop' });
+          }
+        }
+
+        lwChart.timeScale().fitContent();
+        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.textContent = `LIVE · Updated ${nowStr} IST · via /api/market`;
+      } catch (err) {
+        statusEl.textContent = `Live API unavailable here (${err.message}). Works live on Vercel (transparent-view.vercel.app/api/market).`;
+        chgEl.textContent = 'Offline / Local';
+        chgEl.className = 'price-chg';
+      }
+    }
+
     function renderAll() {
       renderSidebar();
       renderHeader();
       const sys = getActiveSys();
+      clearGraphTimer();
       if (activeTab === 'map') renderMap(sys);
+      else if (activeTab === 'graph') renderGraphView();
       else if (activeTab === 'table') renderTable(sys);
       else renderAudit(sys);
       renderDrawer();
@@ -2103,6 +2612,12 @@
 
     window.addEventListener('resize', () => {
       if (activeTab === 'map') drawEdges(getActiveSys());
+      if (activeTab === 'graph') {
+        const b = document.getElementById('lwChartBox');
+        const e = document.getElementById('eqChartBox');
+        if (lwChart && b) lwChart.applyOptions({ width: b.clientWidth });
+        if (eqChart && e) eqChart.applyOptions({ width: e.clientWidth });
+      }
     });
 
     // Boot
